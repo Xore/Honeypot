@@ -114,3 +114,8 @@
 - New IOC files: 0
 - YARA rules generated: 0 new, 0 updated
 - Triggered by: schedule (4037e479e8b80d2385b41fe67036261339e01196)
+
+## 2026-10-25
+- New IOC files: 0
+- YARA rules generated: 0 new, 0 updated
+- Triggered by: schedule (23b372b377414645a33a4677ea2e8012684e1f44)
