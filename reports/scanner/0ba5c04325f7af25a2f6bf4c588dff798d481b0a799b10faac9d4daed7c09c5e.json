@@ -5,7 +5,7 @@
   "sha1": "57d1ad53e3d283f3d15ca17e786a447f59104ad8",
   "md5": "73b31d89a353e9c4f0ca6979d2e7f043",
   "size": 6144,
-  "scanned_at": "2026-11-15T08:51:06Z",
+  "scanned_at": "2026-11-22T09:22:22Z",
   "results": {
     "VirusTotalScanner": {
       "source": "virustotal",
@@ -16,12 +16,12 @@
       "stats": {
         "malicious": 1,
         "suspicious": 0,
-        "undetected": 62,
+        "undetected": 70,
         "harmless": 0,
-        "timeout": 7,
+        "timeout": 0,
         "confirmed-timeout": 0,
         "failure": 0,
-        "type-unsupported": 4
+        "type-unsupported": 3
       },
       "names": [
         "fifaconfig.exe",
@@ -32,8 +32,7 @@
         "._cache_7UUG51TKNZ3PCYTH.exe",
         "._cache_2HDMMB6HLD7K041A.exe",
         "f62490168.exe",
-        "190460923.exe",
-        "3161500844.exe"
+        "190460923.exe"
       ],
       "type_description": "Win32 EXE",
       "permalink": "https://www.virustotal.com/gui/file/0ba5c04325f7af25a2f6bf4c588dff798d481b0a799b10faac9d4daed7c09c5e",
