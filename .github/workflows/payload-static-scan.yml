@@ -1,5 +1,8 @@
 # payload-static-scan.yml: static scan of the password-protected payload archives.
 #
+# Layout: one 7z archive per sample, payloads/<platform>/<kind>/<family>/<YYYY-MM>/<sha256>.7z.
+# Archives are sharded across jobs and each job scans its archives one by one.
+#
 # Rules this workflow must keep:
 #   - Samples are never executed. Tools only read, hash, parse and match bytes.
 #   - Unpacked files live in RUNNER_TEMP and are never uploaded. The only artifact is
@@ -7,8 +10,10 @@
 #   - Archive password is the research convention documented in payloads/README.md.
 #   - Action refs are pinned by commit SHA. Tool versions are pinned.
 #
-# Trigger: push to main that adds or changes a payload archive, and manual dispatch.
-# Dispatch input "archive" narrows the run to one archive path; empty = every archive.
+# Triggers
+#   push to main: scans the archives added or changed by that push only.
+#   workflow_dispatch: scans every archive, or the archives under the given path
+#   (a single archive or a directory under payloads/).
 
 name: Payload static scan
 
@@ -22,8 +27,8 @@ on:
       - '.github/workflows/payload-static-scan.yml'
   workflow_dispatch:
     inputs:
-      archive:
-        description: 'Archive path under payloads/ (empty = all archives)'
+      path:
+        description: 'Archive or directory under payloads/ (empty = all archives)'
         required: false
         default: ''
 
@@ -38,15 +43,16 @@ env:
   CAPA_RULES_SHA256: 'c27974b03020dd563125b40b20d26eeaee13a5cc5c0c2be1d1a7ee57098cbd2f'
   FLOSS_VERSION: '3.2.0'
   YARA_PYTHON_VERSION: '4.5.4'
+  ARCHIVES_PER_SHARD: '120'
 
 jobs:
   plan:
-    name: List archives
+    name: Select and shard archives
     runs-on: ubuntu-latest
     timeout-minutes: 10
     outputs:
-      matrix: ${{ steps.list.outputs.matrix }}
-      count: ${{ steps.list.outputs.count }}
+      matrix: ${{ steps.shard.outputs.matrix }}
+      count: ${{ steps.shard.outputs.count }}
     steps:
       - name: Checkout
         # actions/checkout v4, pinned
@@ -55,50 +61,57 @@ jobs:
           fetch-depth: 0
 
       - name: Select archives
-        id: list
+        id: shard
         env:
           EVENT: ${{ github.event_name }}
-          INPUT_ARCHIVE: ${{ github.event.inputs.archive }}
+          INPUT_PATH: ${{ github.event.inputs.path }}
           BEFORE: ${{ github.event.before }}
           SHA: ${{ github.sha }}
+          PER_SHARD: ${{ env.ARCHIVES_PER_SHARD }}
         run: |
           set -euo pipefail
           if [ "$EVENT" = "workflow_dispatch" ]; then
-            if [ -n "$INPUT_ARCHIVE" ]; then
-              [ -f "$INPUT_ARCHIVE" ] || { echo "::error::no such archive: $INPUT_ARCHIVE"; exit 1; }
-              printf '%s\n' "$INPUT_ARCHIVE" > /tmp/archives.txt
+            if [ -n "$INPUT_PATH" ]; then
+              case "$INPUT_PATH" in payloads/*) ;; *) echo "::error::path must be under payloads/"; exit 1;; esac
+              if [ -f "$INPUT_PATH" ]; then echo "$INPUT_PATH"
+              elif [ -d "$INPUT_PATH" ]; then find "$INPUT_PATH" -type f -name '*.7z' | sort
+              else echo "::error::no such path: $INPUT_PATH"; exit 1
+              fi > /tmp/archives.txt
             else
               find payloads -type f -name '*.7z' | sort > /tmp/archives.txt
             fi
+          elif [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+            find payloads -type f -name '*.7z' | sort > /tmp/archives.txt
           else
-            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
-              find payloads -type f -name '*.7z' | sort > /tmp/archives.txt
-            else
-              git diff --name-only --diff-filter=AMR "$BEFORE" "$SHA" -- 'payloads/*.7z' | sort > /tmp/archives.txt
-            fi
+            git diff --name-only --diff-filter=AMR "$BEFORE" "$SHA" -- 'payloads/*.7z' | sort > /tmp/archives.txt
           fi
           COUNT=$(grep -c . /tmp/archives.txt || true)
           echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          echo "Archives to scan: $COUNT"
           if [ "$COUNT" = "0" ]; then
             echo 'matrix=[]' >> "$GITHUB_OUTPUT"
-          else
-            MATRIX=$(python3 -c 'import json,sys; print(json.dumps([l.strip() for l in open("/tmp/archives.txt") if l.strip()]))')
-            echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
-          echo "Archives to scan: $COUNT"
-          cat /tmp/archives.txt
+          python3 - "$PER_SHARD" >> "$GITHUB_OUTPUT" <<'PY'
+          import json, sys
+          per = int(sys.argv[1])
+          archives = [l.strip() for l in open("/tmp/archives.txt") if l.strip()]
+          shards = [archives[i:i + per] for i in range(0, len(archives), per)]
+          matrix = [{"shard": f"{n + 1:03d}", "archives": "\n".join(s)} for n, s in enumerate(shards)]
+          print("matrix=" + json.dumps(matrix, separators=(",", ":")))
+          PY
 
   scan:
-    name: Scan ${{ matrix.archive }}
+    name: Scan shard ${{ matrix.shard }}
     needs: plan
     if: needs.plan.outputs.count != '0'
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 300
     strategy:
       fail-fast: false
-      max-parallel: 8
+      max-parallel: 16
       matrix:
-        archive: ${{ fromJson(needs.plan.outputs.matrix) }}
+        include: ${{ fromJson(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
         # actions/checkout v4, pinned
@@ -129,29 +142,39 @@ jobs:
           CAPA_RULES_DIR=$(find "$RUNNER_TEMP/capa-rules" -mindepth 1 -maxdepth 1 -type d | head -1)
           echo "CAPA_RULES_DIR=$CAPA_RULES_DIR" >> "$GITHUB_ENV"
 
-      - name: Scan archive statically
+      - name: Scan shard statically
         id: scan
         env:
-          ARCHIVE: ${{ matrix.archive }}
+          SHARD_ARCHIVES: ${{ matrix.archives }}
         run: |
           set -uo pipefail
           # Unpacked files go to RUNNER_TEMP, outside the workspace and the reports dir.
           WORK="$RUNNER_TEMP/unpack"
           REPORTS="$GITHUB_WORKSPACE/scan-reports"
           mkdir -p "$WORK" "$REPORTS"
-          python3 .github/scripts/payload_static_scan.py \
-            --archive "$ARCHIVE" \
-            --password "$PAYLOAD_ARCHIVE_PASSWORD" \
-            --workdir "$WORK" \
-            --reports "$REPORTS" \
-            --rules yara-rules \
-            --capa-rules "$CAPA_RULES_DIR" \
-            --per-file-timeout 120
-          RC=$?
-          # Never leave unpacked files behind on the runner.
+          FAILED=0
+          while IFS= read -r ARCHIVE; do
+            [ -n "$ARCHIVE" ] || continue
+            python3 .github/scripts/payload_static_scan.py \
+              --archive "$ARCHIVE" \
+              --password "$PAYLOAD_ARCHIVE_PASSWORD" \
+              --workdir "$WORK" \
+              --reports "$REPORTS" \
+              --rules yara-rules \
+              --capa-rules "$CAPA_RULES_DIR" \
+              --per-file-timeout 120
+            RC=$?
+            # Hash mismatch or unreadable archive: keep going, fail the shard at the end.
+            if [ "$RC" -ne 0 ]; then
+              echo "::error::scan failed for $ARCHIVE (exit $RC)"
+              FAILED=$((FAILED + 1))
+            fi
+            # Never leave unpacked files behind between archives.
+            rm -rf "$WORK" && mkdir -p "$WORK"
+          done <<< "$SHARD_ARCHIVES"
           rm -rf "$WORK"
-          echo "scan_exit=$RC" >> "$GITHUB_OUTPUT"
-          exit $RC
+          echo "scan_failures=$FAILED" >> "$GITHUB_OUTPUT"
+          [ "$FAILED" -eq 0 ]
 
       - name: Guard against unpacked samples in the reports directory
         if: always()
@@ -161,14 +184,14 @@ jobs:
             echo "::error::non-report file found in scan-reports; refusing to upload"
             exit 1
           fi
-          echo "reports:"; ls -la "$GITHUB_WORKSPACE/scan-reports"
+          echo "reports: $(find "$GITHUB_WORKSPACE/scan-reports" -type f | wc -l) files"
 
       - name: Upload scan reports
         if: always()
         # actions/upload-artifact v4, pinned
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: payload-scan-${{ github.run_id }}-${{ strategy.job-index }}
+          name: payload-scan-${{ github.run_id }}-shard-${{ matrix.shard }}
           path: scan-reports/
           retention-days: 90
           if-no-files-found: warn
@@ -181,4 +204,4 @@ jobs:
             [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY"
           done
           echo "" >> "$GITHUB_STEP_SUMMARY"
-          echo "Scan exit: ${{ steps.scan.outputs.scan_exit }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "Shard ${{ matrix.shard }} failures: ${{ steps.scan.outputs.scan_failures }}" >> "$GITHUB_STEP_SUMMARY"

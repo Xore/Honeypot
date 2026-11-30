@@ -4,6 +4,13 @@ Malware samples captured by the honeypot. Every sample is inside a 7z archive wi
 AES-256 encryption and encrypted headers. The archive password is **`infected`**
 (research convention). Do not execute any sample. Scan statically only.
 
+## Current state
+
+No archives are published at the moment. Samples are added on request: when an analysis is
+requested, the sample's archive `<sha256>.7z` is uploaded here, scanned by the workflow, and removed
+once its analysis and rules are committed. `INDEX.csv` keeps a row for every sample with its status.
+The encrypted master copy of every sample is on the store host, not in this repository.
+
 ## Unpack
 
 ```bash
