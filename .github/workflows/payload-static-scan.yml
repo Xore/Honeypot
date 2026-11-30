@@ -1,0 +1,184 @@
+# payload-static-scan.yml: static scan of the password-protected payload archives.
+#
+# Rules this workflow must keep:
+#   - Samples are never executed. Tools only read, hash, parse and match bytes.
+#   - Unpacked files live in RUNNER_TEMP and are never uploaded. The only artifact is
+#     the reports directory (JSON and markdown text).
+#   - Archive password is the research convention documented in payloads/README.md.
+#   - Action refs are pinned by commit SHA. Tool versions are pinned.
+#
+# Trigger: push to main that adds or changes a payload archive, and manual dispatch.
+# Dispatch input "archive" narrows the run to one archive path; empty = every archive.
+
+name: Payload static scan
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'payloads/**/*.7z'
+      - 'yara-rules/**'
+      - '.github/scripts/payload_static_scan.py'
+      - '.github/workflows/payload-static-scan.yml'
+  workflow_dispatch:
+    inputs:
+      archive:
+        description: 'Archive path under payloads/ (empty = all archives)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+env:
+  PAYLOAD_ARCHIVE_PASSWORD: infected
+  CAPA_VERSION: '10.0.0'
+  CAPA_RULES_TAG: 'v10.0.0'
+  # sha256 of https://github.com/mandiant/capa-rules/archive/refs/tags/v10.0.0.zip
+  CAPA_RULES_SHA256: 'c27974b03020dd563125b40b20d26eeaee13a5cc5c0c2be1d1a7ee57098cbd2f'
+  FLOSS_VERSION: '3.2.0'
+  YARA_PYTHON_VERSION: '4.5.4'
+
+jobs:
+  plan:
+    name: List archives
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.list.outputs.matrix }}
+      count: ${{ steps.list.outputs.count }}
+    steps:
+      - name: Checkout
+        # actions/checkout v4, pinned
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+
+      - name: Select archives
+        id: list
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_ARCHIVE: ${{ github.event.inputs.archive }}
+          BEFORE: ${{ github.event.before }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            if [ -n "$INPUT_ARCHIVE" ]; then
+              [ -f "$INPUT_ARCHIVE" ] || { echo "::error::no such archive: $INPUT_ARCHIVE"; exit 1; }
+              printf '%s\n' "$INPUT_ARCHIVE" > /tmp/archives.txt
+            else
+              find payloads -type f -name '*.7z' | sort > /tmp/archives.txt
+            fi
+          else
+            if [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+              find payloads -type f -name '*.7z' | sort > /tmp/archives.txt
+            else
+              git diff --name-only --diff-filter=AMR "$BEFORE" "$SHA" -- 'payloads/*.7z' | sort > /tmp/archives.txt
+            fi
+          fi
+          COUNT=$(grep -c . /tmp/archives.txt || true)
+          echo "count=$COUNT" >> "$GITHUB_OUTPUT"
+          if [ "$COUNT" = "0" ]; then
+            echo 'matrix=[]' >> "$GITHUB_OUTPUT"
+          else
+            MATRIX=$(python3 -c 'import json,sys; print(json.dumps([l.strip() for l in open("/tmp/archives.txt") if l.strip()]))')
+            echo "matrix=$MATRIX" >> "$GITHUB_OUTPUT"
+          fi
+          echo "Archives to scan: $COUNT"
+          cat /tmp/archives.txt
+
+  scan:
+    name: Scan ${{ matrix.archive }}
+    needs: plan
+    if: needs.plan.outputs.count != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        archive: ${{ fromJson(needs.plan.outputs.matrix) }}
+    steps:
+      - name: Checkout
+        # actions/checkout v4, pinned
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Set up Python
+        # actions/setup-python v7, pinned
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: '3.12'
+
+      - name: Install static analysis tools
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq p7zip-full yara clamav clamav-freshclam file
+          sudo systemctl stop clamav-freshclam || true
+          for attempt in 1 2 3; do sudo freshclam --quiet && break; sleep 30; done
+          python3 -m pip install --quiet \
+            "yara-python==${YARA_PYTHON_VERSION}" \
+            "flare-capa==${CAPA_VERSION}" \
+            "flare-floss==${FLOSS_VERSION}"
+          mkdir -p "$RUNNER_TEMP/capa-rules"
+          curl -fsSL -o "$RUNNER_TEMP/capa-rules.zip" \
+            "https://github.com/mandiant/capa-rules/archive/refs/tags/${CAPA_RULES_TAG}.zip"
+          echo "${CAPA_RULES_SHA256}  $RUNNER_TEMP/capa-rules.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/capa-rules.zip" -d "$RUNNER_TEMP/capa-rules"
+          CAPA_RULES_DIR=$(find "$RUNNER_TEMP/capa-rules" -mindepth 1 -maxdepth 1 -type d | head -1)
+          echo "CAPA_RULES_DIR=$CAPA_RULES_DIR" >> "$GITHUB_ENV"
+
+      - name: Scan archive statically
+        id: scan
+        env:
+          ARCHIVE: ${{ matrix.archive }}
+        run: |
+          set -uo pipefail
+          # Unpacked files go to RUNNER_TEMP, outside the workspace and the reports dir.
+          WORK="$RUNNER_TEMP/unpack"
+          REPORTS="$GITHUB_WORKSPACE/scan-reports"
+          mkdir -p "$WORK" "$REPORTS"
+          python3 .github/scripts/payload_static_scan.py \
+            --archive "$ARCHIVE" \
+            --password "$PAYLOAD_ARCHIVE_PASSWORD" \
+            --workdir "$WORK" \
+            --reports "$REPORTS" \
+            --rules yara-rules \
+            --capa-rules "$CAPA_RULES_DIR" \
+            --per-file-timeout 120
+          RC=$?
+          # Never leave unpacked files behind on the runner.
+          rm -rf "$WORK"
+          echo "scan_exit=$RC" >> "$GITHUB_OUTPUT"
+          exit $RC
+
+      - name: Guard against unpacked samples in the reports directory
+        if: always()
+        run: |
+          set -euo pipefail
+          if find "$GITHUB_WORKSPACE/scan-reports" -type f ! -name '*.json' ! -name '*.md' | grep -q .; then
+            echo "::error::non-report file found in scan-reports; refusing to upload"
+            exit 1
+          fi
+          echo "reports:"; ls -la "$GITHUB_WORKSPACE/scan-reports"
+
+      - name: Upload scan reports
+        if: always()
+        # actions/upload-artifact v4, pinned
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: payload-scan-${{ github.run_id }}-${{ strategy.job-index }}
+          path: scan-reports/
+          retention-days: 90
+          if-no-files-found: warn
+
+      - name: Job summary
+        if: always()
+        run: |
+          set -uo pipefail
+          for f in "$GITHUB_WORKSPACE"/scan-reports/*.md; do
+            [ -f "$f" ] && cat "$f" >> "$GITHUB_STEP_SUMMARY"
+          done
+          echo "" >> "$GITHUB_STEP_SUMMARY"
+          echo "Scan exit: ${{ steps.scan.outputs.scan_exit }}" >> "$GITHUB_STEP_SUMMARY"
