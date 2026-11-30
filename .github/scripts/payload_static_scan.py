@@ -87,10 +87,19 @@ def clamav_scan(directory):
     return {"exit": code, "findings": findings, "error": err.strip()[-300:] if code not in (0, 1) else ""}
 
 
+def error_summary(err):
+    """Last exception line of a traceback (or the last line), not source context."""
+    lines = [ln.strip() for ln in (err or "").splitlines() if ln.strip()]
+    for ln in reversed(lines):
+        if ln.split(":")[0].split(" ")[0].endswith(("Error", "Exception", "Failure")) or ": " in ln and ln.split(":")[0].isidentifier():
+            return ln[:300]
+    return (lines[-1] if lines else "")[:300]
+
+
 def capa_scan(path, rules_dir, timeout):
     code, out, err = run(["capa", "-j", "-r", rules_dir, path], timeout=timeout)
     if code != 0:
-        return {"status": "error" if code != -1 else "timeout", "detail": (err or "")[-200:]}
+        return {"status": "error" if code != -1 else "timeout", "detail": error_summary(err)}
     try:
         data = json.loads(out)
     except json.JSONDecodeError:
@@ -102,7 +111,7 @@ def capa_scan(path, rules_dir, timeout):
 def floss_scan(path, timeout):
     code, out, err = run(["floss", "--only", "static", "-j", path], timeout=timeout)
     if code != 0:
-        return {"status": "error" if code != -1 else "timeout", "detail": (err or "")[-200:]}
+        return {"status": "error" if code != -1 else "timeout", "detail": error_summary(err)}
     try:
         data = json.loads(out)
     except json.JSONDecodeError:
