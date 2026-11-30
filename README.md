@@ -179,3 +179,21 @@ Archive passwords tried automatically: `infected`, `malware`, `infected123`, `vi
 | Shell droppers | Scripts | TFTP/wget/curl-based download-and-exec |
 | Malicious Office | Docs | AutoOpen macros, CVE exploit documents |
 | Unknown | UNKNOWN/UNKWN | Pending triage — scanned but not yet classified |
+
+---
+
+## Payload archives (`payloads/`)
+
+The deduplicated payload set is in `payloads/`, sorted as
+`payloads/<platform>/<kind>/<family>/<YYYY-MM>/part-NN.7z`. Every sample is inside a 7z archive
+with AES-256 encryption and encrypted headers. The archive password is **`infected`**
+(research convention). Do not execute any sample.
+
+- `payloads/INDEX.csv`: one row per sample (sha256, md5, size, kind, platform, family, verdict,
+  first seen, source sensor, archive and member).
+- `payloads/README.md`: layout, totals and the archive table.
+- `.github/workflows/payload-static-scan.yml`: unpacks each new archive on a GitHub-hosted runner
+  and runs YARA, ClamAV, capa and FLOSS statically. Reports are attached as workflow artifacts.
+  Unpacked files are never uploaded.
+
+The export is reproducible (`scripts/export-payload-samples.py` in the APIARY repository).
