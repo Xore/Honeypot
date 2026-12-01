@@ -68,7 +68,7 @@ class ToolUnavailable(Exception):
 def put(path, data):
     """Write bytes or text to a path (scratch trees, markers, summaries)."""
     raw = data if isinstance(data, bytes) else data.encode()
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o644)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     try:
         view = memoryview(raw)
         while view:
