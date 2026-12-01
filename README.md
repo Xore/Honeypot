@@ -152,6 +152,19 @@ After every scan run, `generate_yara.py` automatically:
 
 ---
 
+## Local Aikido scans (pre-commit / pre-push)
+
+Commits and pushes are scanned locally with Aikido (SAST, secrets, IaC, and changed dependency manifests); new high or
+critical findings block. No GitHub secret or CI job is involved. Install once per clone:
+
+```bash
+scripts/install-aikido-hooks.sh
+```
+
+`git worktree` checkouts share the setting. Findings are triaged, never suppressed; `git commit --no-verify` is for
+emergencies only and is logged. If a scanner is unavailable the hook warns loudly and lets the commit through (fail-open).
+The sample, payload, quarantine, IOC, report and YARA directories are excluded (`.aikido-hook.json`); malware must not be scanned as code. Full documentation: [APIARY docs/aikido-local-scans.md](https://github.com/Xore-Inc/APIARY/blob/main/docs/aikido-local-scans.md).
+
 ## Adding Samples
 
 ```bash

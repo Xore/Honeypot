@@ -1,0 +1,5 @@
+{
+  "repository_name": "Honeypot",
+  "min_score": 70,
+  "exclude": ["samples/*", "payloads/*", "quarantine/*", "iocs/*", "reports/*", "rules/*", "yara-rules/*"]
+}

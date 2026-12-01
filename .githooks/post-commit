@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Aikido local scan hook (post-commit). Installed by scripts/install-aikido-hooks.sh, see docs/aikido-local-scans.md.
+# Fail-open: a missing interpreter is a loud warning, never a silent pass.
+d="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "aikido-hook: WARNING: python3 not found, the post-commit Aikido scan did NOT run" >&2
+  exit 0
+fi
+exec python3 "$d/aikido_hook.py" post-commit "$@"
