@@ -1,0 +1,207 @@
+{
+  "kind": "weekly-summary",
+  "week": "2026-W51",
+  "from": "2026-12-14",
+  "to": "2026-12-20",
+  "licence": "CC-BY-4.0",
+  "events_total": 6893517,
+  "source_addresses": 18845,
+  "protocols": [
+    {
+      "protocol": "telnet",
+      "events": 3767028
+    },
+    {
+      "protocol": "other",
+      "events": 1616204
+    },
+    {
+      "protocol": "https",
+      "events": 446658
+    },
+    {
+      "protocol": "vnc",
+      "events": 199162
+    },
+    {
+      "protocol": "ssh",
+      "events": 150219
+    },
+    {
+      "protocol": "industrial-control",
+      "events": 119196
+    },
+    {
+      "protocol": "sip",
+      "events": 60846
+    },
+    {
+      "protocol": "pop3",
+      "events": 17239
+    },
+    {
+      "protocol": "http",
+      "events": 10543
+    },
+    {
+      "protocol": "rdp",
+      "events": 10238
+    },
+    {
+      "protocol": "imap",
+      "events": 8778
+    },
+    {
+      "protocol": "socks5",
+      "events": 3666
+    },
+    {
+      "protocol": "adb",
+      "events": 2081
+    },
+    {
+      "protocol": "redis",
+      "events": 783
+    }
+  ],
+  "techniques": [
+    {
+      "id": "T1110",
+      "events": 732110
+    },
+    {
+      "id": "T1595",
+      "events": 496306
+    },
+    {
+      "id": "T1059",
+      "events": 427633
+    },
+    {
+      "id": "T0886",
+      "events": 200668
+    },
+    {
+      "id": "T1190",
+      "events": 127907
+    },
+    {
+      "id": "T1105",
+      "events": 84218
+    }
+  ],
+  "cves": [
+    {
+      "id": "CVE-2017-0144",
+      "events": 12814
+    },
+    {
+      "id": "CVE-2017-0145",
+      "events": 12814
+    },
+    {
+      "id": "CVE-2017-0146",
+      "events": 12814
+    },
+    {
+      "id": "CVE-2017-0147",
+      "events": 12814
+    },
+    {
+      "id": "CVE-2017-0148",
+      "events": 12814
+    },
+    {
+      "id": "CVE-2014-6271",
+      "events": 51
+    },
+    {
+      "id": "CVE-2021-3129",
+      "events": 48
+    },
+    {
+      "id": "CVE-2021-44228",
+      "events": 46
+    },
+    {
+      "id": "CVE-2022-22965",
+      "events": 44
+    },
+    {
+      "id": "CVE-2017-0143",
+      "events": 37
+    },
+    {
+      "id": "CVE-2019-19781",
+      "events": 16
+    },
+    {
+      "id": "CVE-2020-5902",
+      "events": 16
+    },
+    {
+      "id": "CVE-2021-41773",
+      "events": 12
+    },
+    {
+      "id": "CVE-2018-13379",
+      "events": 9
+    },
+    {
+      "id": "CVE-2019-18935",
+      "events": 8
+    }
+  ],
+  "new_samples": [
+    {
+      "platform": "windows",
+      "kind": "dll",
+      "samples": 73
+    },
+    {
+      "platform": "cross-platform",
+      "kind": "binary",
+      "samples": 37
+    },
+    {
+      "platform": "linux",
+      "kind": "shell",
+      "samples": 22
+    },
+    {
+      "platform": "unknown",
+      "kind": "binary",
+      "samples": 11
+    },
+    {
+      "platform": "cross-platform",
+      "kind": "python",
+      "samples": 6
+    },
+    {
+      "platform": "windows",
+      "kind": "binary",
+      "samples": 2
+    },
+    {
+      "platform": "windows",
+      "kind": "powershell",
+      "samples": 2
+    },
+    {
+      "platform": "cross-platform",
+      "kind": "archive",
+      "samples": 1
+    },
+    {
+      "platform": "cross-platform",
+      "kind": "php",
+      "samples": 1
+    },
+    {
+      "platform": "unknown",
+      "kind": "text",
+      "samples": 1
+    }
+  ]
+}

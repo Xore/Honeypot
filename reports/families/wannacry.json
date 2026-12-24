@@ -1,0 +1,116 @@
+{
+  "kind": "payload-family",
+  "family": "wannacry",
+  "from": "2026-10-18",
+  "to": "2026-12-24",
+  "licence": "CC-BY-4.0",
+  "samples": 3661,
+  "size_min_bytes": 20483,
+  "size_max_bytes": 5267459,
+  "types": [
+    {
+      "platform": "windows",
+      "kind": "dll",
+      "samples": 3661
+    }
+  ],
+  "matched_rules": [
+    {
+      "rule": "SIGNATURE_BASE_Wannacry_Ransomware",
+      "set": "yara-forge",
+      "samples": 3661
+    },
+    {
+      "rule": "BINARYALERT_Ransomware_Windows_Wannacry",
+      "set": "yara-forge",
+      "samples": 3256
+    },
+    {
+      "rule": "SIGNATURE_BASE_Wannacry_Ransomware_Gen",
+      "set": "yara-forge",
+      "samples": 6
+    }
+  ],
+  "checksums": [
+    {
+      "sha256": "9fc6af07965a4c891a0b8d6cf3bf87b82874ed82a7f24571979226d39c13604b",
+      "first_seen": "2026-12-24"
+    },
+    {
+      "sha256": "6448dac72c9621e3ba3df04135f274a102f1ef63fa9dea96938c18c86464a0e9",
+      "first_seen": "2026-12-24"
+    },
+    {
+      "sha256": "5bb1998ad348f089be2ef8528ff6fb5d7959a429356efea6b66273a8088d3126",
+      "first_seen": "2026-12-24"
+    },
+    {
+      "sha256": "145c88d9cd08c6b6e4182598eecf062efc2be3a5b62146bd18df5bce84469b96",
+      "first_seen": "2026-12-24"
+    },
+    {
+      "sha256": "e310a8753ebb5c5357309f0c2f84f18880a31c0a544d487c44faa81ecc68c775",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "e2fd6826b949a6d000b9f12842df7028c1fd3cc5ee736ccdf27f76c5706861f3",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "c95fa02057cbe7ec0295ff9da79a8ae93de4a709669edc58c845cde843de4c64",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "8d0400d9abeb22aa4179755200f3825e19c24bcffd09cabae3889ddf461f8b80",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "8b5cd121ca1c05628dfcc422de917ab5a1e374392e3f138d49b551d5895b5d01",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "845e35971df0eab511beea6783d7d70f3e12632b9f41240dafcb7a0ee00e2dc5",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "7bfc7e7e41f7ca6c10aba56eb2f91c1b958671290458d436f97b8ae12da75013",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "372a0ecdd8c4993de4b0b5fae17ea571e79ff4414841e0a55533c9cfaf07d8f4",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "17416bf6b37f4d3b0cb5838d997b178a04cf616e2a603fd05b56445d9a2a848d",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "03897c0ebec756a39f020b65eb41c8df0593cae16f1d198ffb842700a7f44718",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "0373ca1f4a99994da7eda257fcf8bd7050a126287e1cbae051a063df5abe4959",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "0308b9d0951fd5b576d4fc570fad2749a39d307d2042b6b8184b6402d0494976",
+      "first_seen": "2026-12-23"
+    },
+    {
+      "sha256": "d51d8cf3e98e463e7a2dc559132bbe10ac4d2eac972932ff29debc9db87d5916",
+      "first_seen": "2026-12-22"
+    },
+    {
+      "sha256": "a5f9cd2763168270a7297d7db5eaa2c4a80f6d641551f15dfb25ca43c1effc36",
+      "first_seen": "2026-12-22"
+    },
+    {
+      "sha256": "651e06b1a08edb8a679bcc85ab84379a29bac2f9e542953d54e1d5d0fb519d80",
+      "first_seen": "2026-12-22"
+    },
+    {
+      "sha256": "34e29bb3d397230d53263bf901253d302beaa3c2e22bf54a088039a3018266c1",
+      "first_seen": "2026-12-22"
+    }
+  ]
+}

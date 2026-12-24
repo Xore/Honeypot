@@ -1,0 +1,28 @@
+title: Subscription to every topic of an MQTT broker
+id: ca3b1f0e-7c52-4f6b-9a2d-4d1c0c9e8a57
+status: experimental
+description: A client asks an MQTT broker for the whole topic tree or for its internal $SYS topics, which
+  collects everything the broker holds instead of one device's data.
+references:
+- https://docs.oasis-open.org/mqtt/mqtt/v3.1.1/os/mqtt-v3.1.1-os.html
+author: APIARY
+date: '2026-12-24'
+license: DRL-1.1
+evidence: observed-traffic
+tags:
+- attack.collection
+logsource:
+  product: zeek
+  service: mqtt_subscribe
+detection:
+  selection:
+    action: MQTT::SUBSCRIBE
+    topics:
+    - '#'
+    - +/#
+    - +/+/#
+    - $SYS/#
+  condition: selection
+falsepositives:
+- An operator's test client or an inventory tool can subscribe broadly
+level: informational
